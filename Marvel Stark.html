@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#e62429" />
+  <title>Marvel Stark — Todo Marvel</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            stark: {
+              bg: '#070a10',
+              surface: '#101622',
+              surface2: '#172030',
+              border: '#253249',
+              red: '#e62429',
+              redDark: '#b3161b',
+              gold: '#f5c518',
+              cyan: '#38bdf8',
+              muted: '#94a3b8'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Oswald', 'Inter', 'sans-serif']
+          },
+          boxShadow: {
+            hud: '0 0 28px -8px rgba(56, 189, 248, 0.35)',
+            redGlow: '0 0 24px -6px rgba(230, 36, 41, 0.5)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #070a10; }
+    ::-webkit-scrollbar-thumb { background: #253249; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .hud-header {
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(230, 36, 41, 0.2) 0%, transparent 45%),
+        radial-gradient(circle at 82% 12%, rgba(56, 189, 248, 0.16) 0%, transparent 42%),
+        linear-gradient(to right, rgba(56, 189, 248, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+    }
+
+    .glass-card {
+      background: linear-gradient(180deg, rgba(16, 22, 34, 0.92) 0%, rgba(12, 17, 27, 0.96) 100%);
+      backdrop-filter: blur(10px);
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-in { animation: modalIn 0.2s ease-out forwards; }
+
+    /* Smart TV D-Pad / keyboard focus highlight */
+    .tv-focusable:focus-visible {
+      outline: 3px solid #38bdf8;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.25);
+    }
+
+    video::cue {
+      background: rgba(7, 10, 16, 0.85);
+      color: #ffffff;
+      font-size: 1.05rem;
+    }
+  </style>
+</head>
+<body class="bg-stark-bg text-slate-100 font-sans min-h-screen antialiased selection:bg-stark-red selection:text-white">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[130] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top HUD Header -->
+  <header class="hud-header sticky top-0 z-40 border-b border-stark-border bg-stark-bg/95 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3 relative z-10">
+        <!-- Brand -->
+        <button type="button" onclick="switchTab('catalogo')" class="tv-focusable flex items-center gap-3 rounded-xl px-1.5 py-0.5 text-left shrink-0">
+          <span class="bg-gradient-to-br from-stark-red to-stark-redDark text-white font-display font-bold text-2xl sm:text-3xl px-2.5 py-0.5 rounded-lg shadow-redGlow tracking-tight border border-red-400/30">
+            STARK
+          </span>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-display text-lg sm:text-xl font-bold uppercase tracking-wider text-white leading-none">
+                Marvel Stark
+              </h1>
+              <span class="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-stark-cyan/10 text-stark-cyan border border-stark-cyan/30">
+                <i class="fa-solid fa-circle-dot text-[7px]"></i>HUD v2
+              </span>
+            </div>
+            <p class="text-[11px] text-stark-muted mt-0.5">Todo Marvel · Bóveda IndexedDB · Android &amp; TV</p>
+          </div>
+        </button>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openUploadModal('__standalone__', '')" class="tv-focusable px-3.5 py-2 rounded-xl bg-stark-red hover:bg-stark-redDark text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-redGlow">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <span>Subir archivo</span>
+          </button>
+          <button type="button" onclick="openInstallModal()" class="tv-focusable px-3.5 py-2 rounded-xl bg-stark-surface border border-stark-cyan/45 hover:bg-stark-surface2 text-stark-cyan text-xs sm:text-sm font-semibold flex items-center gap-2">
+            <i class="fa-solid fa-mobile-screen-button"></i>
+            <span class="hidden sm:inline">Instalar en Android / TV</span>
+            <span class="sm:hidden">App</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" aria-label="Navegación principal">
+        <button data-tab="catalogo" onclick="switchTab('catalogo')" class="nav-btn tv-focusable px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2 bg-stark-red text-white shadow-redGlow">
+          <i class="fa-solid fa-clapperboard"></i><span>Catálogo</span>
+        </button>
+        <button data-tab="peliculas" onclick="switchTab('peliculas')" class="nav-btn tv-focusable px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2 text-slate-300 hover:text-white hover:bg-stark-surface">
+          <i class="fa-solid fa-film"></i><span>Películas</span>
+        </button>
+        <button data-tab="series" onclick="switchTab('series')" class="nav-btn tv-focusable px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2 text-slate-300 hover:text-white hover:bg-stark-surface">
+          <i class="fa-solid fa-tv"></i><span>Series</span>
+        </button>
+        <button data-tab="extra" onclick="switchTab('extra')" class="nav-btn tv-focusable px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2 text-slate-300 hover:text-white hover:bg-stark-surface">
+          <i class="fa-solid fa-sparkles text-stark-cyan"></i><span>Extra (Máx. 15)</span>
+          <span id="extra-count-badge" class="text-[11px] bg-stark-bg border border-stark-border text-stark-cyan px-1.5 py-0.5 rounded-full font-mono">0/15</span>
+        </button>
+        <button data-tab="nube" onclick="switchTab('nube')" class="nav-btn tv-focusable px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2 text-slate-300 hover:text-white hover:bg-stark-surface">
+          <i class="fa-solid fa-database text-stark-gold"></i><span>Mi Nube</span>
+          <span id="vault-count-badge" class="text-[11px] bg-stark-bg border border-stark-border text-stark-gold px-1.5 py-0.5 rounded-full font-mono">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-20 space-y-6">
+
+    <!-- HUD Telemetry / Storage Banner -->
+    <div class="glass-card border border-stark-border rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-hud">
+      <div class="flex items-start sm:items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-stark-cyan/15 border border-stark-cyan/35 text-stark-cyan flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-atom"></i>
+        </div>
+        <div class="text-xs sm:text-sm">
+          <p class="font-semibold text-white">
+            Bóveda IndexedDB:
+            <span id="storage-usage-text" class="text-stark-cyan font-mono">0 B usados</span>
+          </p>
+          <p class="text-stark-muted text-xs mt-0.5">
+            Sube cualquier archivo (video, subtítulos, imágenes, ZIP) y descárgalo cuando quieras. Usa Exportar/Importar JSON en Mi Nube para respaldar tu lista y Extra.
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2.5 shrink-0 text-xs">
+        <div class="bg-stark-bg/90 border border-stark-border rounded-xl px-3 py-2">
+          <span class="text-stark-muted">Progreso:</span>
+          <span id="watched-summary" class="font-bold text-white ml-1 font-mono">0 / 0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 1: CATALOG / MOVIES / SERIES -->
+    <section id="section-media" class="space-y-6">
+      <div class="glass-card border border-stark-border rounded-2xl p-4 flex flex-col lg:flex-row gap-3">
+        <div class="relative flex-1">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-stark-cyan/80 text-sm"></i>
+          <input id="search-input" type="text" oninput="renderMediaView()"
+            placeholder="Buscar en TODO MARVEL (ej. Avengers, Daredevil, Loki, Doomsday)..."
+            class="tv-focusable w-full bg-stark-bg/90 border border-stark-border rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-stark-cyan" />
+        </div>
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <select id="phase-filter" onchange="renderMediaView()" class="tv-focusable bg-stark-bg/90 border border-stark-border rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white">
+            <option value="all">Todas las fases</option>
+            <option value="FASE 1">FASE 1</option>
+            <option value="FASE 2">FASE 2</option>
+            <option value="FASE 3">FASE 3</option>
+            <option value="FASE 4">FASE 4</option>
+            <option value="FASE X-MEN">FASE X-MEN</option>
+            <option value="FASE 5 [Final]">FASE 5 [Final]</option>
+          </select>
+          <select id="status-filter" onchange="renderMediaView()" class="tv-focusable bg-stark-bg/90 border border-stark-border rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white">
+            <option value="all">Todos los estados</option>
+            <option value="with-file">Con archivo</option>
+            <option value="watched">Vistos</option>
+            <option value="pending">Pendientes</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="catalog-container" class="space-y-8"></div>
+    </section>
+
+    <!-- SECTION 2: EXTRA (MÁX. 15) -->
+    <section id="section-extra" class="hidden space-y-6">
+      <div class="glass-card border border-stark-cyan/35 rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-hud">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h2 class="font-display text-2xl font-bold uppercase tracking-wide text-white">
+              Apartado Extra (A Tu Gusto)
+            </h2>
+            <span id="extra-counter-pill" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-stark-cyan/15 text-stark-cyan border border-stark-cyan/40">
+              0 / 15
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-stark-muted mt-1">
+            Agrega hasta 15 películas o series personalizadas (animadas, especiales, One-Shots o favoritas) con gestión de episodios y archivos en la bóveda.
+          </p>
+        </div>
+        <div class="w-full lg:w-64">
+          <div class="flex justify-between text-[11px] font-mono text-stark-muted mb-1">
+            <span>Capacidad Extra</span>
+            <span id="extra-pct-label">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-stark-bg border border-stark-border overflow-hidden">
+            <div id="extra-bar" class="h-full bg-gradient-to-r from-stark-cyan to-stark-gold transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Add Extra Form -->
+      <form onsubmit="handleAddExtraItem(event)" class="glass-card border border-stark-border rounded-2xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end text-sm">
+        <div class="sm:col-span-4">
+          <label class="block text-[11px] uppercase font-bold text-slate-300 mb-1">Título</label>
+          <input id="extra-title" type="text" required maxlength="120" placeholder="Ej. Spider-Man: Across the Spider-Verse"
+            class="tv-focusable w-full bg-stark-bg border border-stark-border rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-stark-cyan" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] uppercase font-bold text-slate-300 mb-1">Tipo</label>
+          <select id="extra-kind" class="tv-focusable w-full bg-stark-bg border border-stark-border rounded-xl px-3 py-2 text-white">
+            <option value="movie">Película</option>
+            <option value="series">Serie</option>
+          </select>
+        </div>
+        <div class="sm:col-span-3">
+          <label class="block text-[11px] uppercase font-bold text-slate-300 mb-1">Nota / Temporada</label>
+          <input id="extra-note" type="text" maxlength="80" placeholder="Ej. T1 · Favorita"
+            class="tv-focusable w-full bg-stark-bg border border-stark-border rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-stark-cyan" />
+        </div>
+        <div class="sm:col-span-3">
+          <button id="extra-add-btn" type="submit" class="tv-focusable w-full py-2.5 px-4 rounded-xl bg-stark-cyan hover:bg-sky-400 text-slate-950 font-bold flex items-center justify-center gap-2">
+            <i class="fa-solid fa-plus"></i><span>Agregar a Extra</span>
+          </button>
+        </div>
+      </form>
+
+      <div id="extra-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </section>
+
+    <!-- SECTION 3: MI NUBE / ALMACENAMIENTO -->
+    <section id="section-nube" class="hidden space-y-5">
+      <div class="glass-card border border-stark-border rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl font-bold uppercase text-white">Mi Nube / Almacenamiento</h2>
+          <p class="text-xs sm:text-sm text-stark-muted mt-0.5">
+            Administra archivos guardados en IndexedDB, reprodúcelos, descárgalos, renómbralos o respalda tu configuración en JSON.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="exportBackupJSON()" class="tv-focusable px-3.5 py-2 rounded-xl bg-stark-bg border border-stark-gold/50 hover:bg-stark-surface2 text-stark-gold text-xs sm:text-sm font-semibold flex items-center gap-2">
+            <i class="fa-solid fa-file-export"></i><span>Exportar JSON</span>
+          </button>
+          <label class="tv-focusable cursor-pointer px-3.5 py-2 rounded-xl bg-stark-bg border border-emerald-500/50 hover:bg-stark-surface2 text-emerald-300 text-xs sm:text-sm font-semibold flex items-center gap-2">
+            <i class="fa-solid fa-file-import"></i><span>Importar JSON</span>
+            <input type="file" accept="application/json" onchange="importBackupJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div class="glass-card border border-stark-border rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead class="bg-stark-bg/90 border-b border-stark-border text-[11px] uppercase tracking-wider text-slate-400">
+              <tr>
+                <th class="py-3 px-4">Archivo</th>
+                <th class="py-3 px-4">Título / Episodio</th>
+                <th class="py-3 px-4">Tipo</th>
+                <th class="py-3 px-4">Tamaño</th>
+                <th class="py-3 px-4 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="vault-table-body" class="divide-y divide-stark-border/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: SUBIR ARCHIVO -->
+  <div id="upload-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm" onclick="handleBackdrop(event, 'upload-modal')">
+    <div class="modal-in w-full max-w-lg glass-card border border-stark-border rounded-2xl overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-stark-border bg-stark-bg/90 flex items-center justify-between">
+        <h3 class="font-display text-xl font-bold uppercase text-white flex items-center gap-2">
+          <i class="fa-solid fa-cloud-arrow-up text-stark-red"></i>
+          <span>Subir archivo a Marvel Stark</span>
+        </h3>
+        <button type="button" onclick="closeModal('upload-modal')" class="tv-focusable w-8 h-8 rounded-lg bg-stark-surface border border-stark-border text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleUploadSubmit(event)" class="p-5 space-y-4 text-sm">
+        <div class="bg-stark-bg border border-stark-border rounded-xl p-3 space-y-2.5">
+          <div>
+            <label class="text-[11px] uppercase font-semibold text-slate-400 block mb-1">Vincular a</label>
+            <select id="upload-media-select" onchange="handleUploadMediaChange()" class="tv-focusable w-full bg-stark-surface border border-stark-border rounded-lg px-3 py-2 text-xs sm:text-sm text-white"></select>
+          </div>
+          <div id="upload-episode-picker-wrap" class="hidden">
+            <label class="text-[11px] uppercase font-semibold text-stark-cyan block mb-1">Episodio específico (opcional)</label>
+            <select id="upload-episode-select" class="tv-focusable w-full bg-stark-surface border border-stark-border rounded-lg px-3 py-2 text-xs sm:text-sm text-white"></select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Selecciona cualquier archivo</label>
+          <input id="upload-file-input" type="file" required
+            class="tv-focusable w-full bg-stark-bg border border-stark-border rounded-xl p-2.5 text-xs text-slate-200 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-stark-red file:text-white file:font-semibold hover:file:bg-stark-redDark" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('upload-modal')" class="tv-focusable px-4 py-2 rounded-xl bg-stark-bg border border-stark-border text-slate-300 font-semibold">
+            Cancelar
+          </button>
+          <button id="upload-submit-btn" type="submit" class="tv-focusable px-4 py-2 rounded-xl bg-stark-red hover:bg-stark-redDark text-white font-semibold flex items-center gap-2">
+            <i class="fa-solid fa-floppy-disk"></i><span>Guardar en bóveda</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EPISODIOS POR SERIE -->
+  <div id="episodes-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-sm" onclick="handleBackdrop(event, 'episodes-modal')">
+    <div class="modal-in w-full max-w-4xl glass-card border border-stark-border rounded-2xl overflow-hidden shadow-2xl max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-stark-border bg-stark-bg/90 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h3 id="episodes-modal-title" class="font-display text-xl sm:text-2xl font-bold uppercase text-white truncate">Episodios</h3>
+          <p id="episodes-modal-meta" class="text-xs text-stark-muted truncate"></p>
+        </div>
+        <button type="button" onclick="closeModal('episodes-modal')" class="tv-focusable w-9 h-9 rounded-xl bg-stark-surface border border-stark-border hover:border-stark-red text-white flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Add custom episode -->
+      <form onsubmit="handleAddCustomEpisode(event)" class="px-5 py-3.5 bg-stark-surface2/80 border-b border-stark-border grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end text-xs">
+        <div class="sm:col-span-2">
+          <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Temporada</label>
+          <input id="custom-ep-season" type="number" min="1" max="50" value="1" class="tv-focusable w-full bg-stark-bg border border-stark-border rounded-lg px-2.5 py-2 text-white" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">N.º Ep.</label>
+          <input id="custom-ep-num" type="number" min="1" max="500" required placeholder="9" class="tv-focusable w-full bg-stark-bg border border-stark-border rounded-lg px-2.5 py-2 text-white" />
+        </div>
+        <div class="sm:col-span-5">
+          <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Título (opcional)</label>
+          <input id="custom-ep-title" type="text" placeholder="Ej. Final de temporada" class="tv-focusable w-full bg-stark-bg border border-stark-border rounded-lg px-2.5 py-2 text-white" />
+        </div>
+        <div class="sm:col-span-3">
+          <button type="submit" class="tv-focusable w-full py-2 px-3 rounded-lg bg-stark-cyan text-slate-950 font-bold hover:bg-sky-400 flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-plus"></i><span>Agregar episodio</span>
+          </button>
+        </div>
+      </form>
+
+      <div id="episodes-list-container" class="p-5 overflow-y-auto space-y-2.5 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: REPRODUCTOR DE VIDEO -->
+  <div id="player-modal" class="hidden fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-5 bg-black/95 backdrop-blur-md" onclick="handleBackdrop(event, 'player-modal')">
+    <div class="modal-in w-full max-w-5xl glass-card border border-stark-border rounded-2xl overflow-hidden shadow-2xl">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-stark-border bg-stark-bg flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h3 id="player-title" class="font-display text-lg sm:text-xl font-bold uppercase text-white truncate">Reproductor</h3>
+          <p id="player-meta" class="text-xs text-stark-muted truncate"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="player-fullscreen-btn" type="button" onclick="togglePlayerFullscreen()" class="tv-focusable px-3 py-1.5 rounded-lg bg-stark-surface2 border border-stark-border text-stark-cyan text-xs font-semibold flex items-center gap-1.5">
+            <i class="fa-solid fa-expand"></i><span class="hidden sm:inline">Pantalla completa</span>
+          </button>
+          <button id="player-dl-btn" type="button" class="tv-focusable px-3 py-1.5 rounded-lg bg-stark-surface2 border border-stark-border text-stark-gold text-xs font-semibold flex items-center gap-1.5">
+            <i class="fa-solid fa-download"></i><span class="hidden sm:inline">Descargar</span>
+          </button>
+          <button type="button" onclick="closePlayerModal()" class="tv-focusable w-9 h-9 rounded-lg bg-stark-red hover:bg-stark-redDark text-white flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="player-stage" class="bg-black relative">
+        <video id="vault-video" controls playsinline class="w-full max-h-[68vh] mx-auto block"></video>
+      </div>
+
+      <div class="px-4 sm:px-5 py-3.5 bg-stark-bg/90 border-t border-stark-border flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="text-slate-400 font-semibold">Velocidad:</label>
+          <select id="player-speed" onchange="setPlaybackSpeed(this.value)" class="tv-focusable bg-stark-surface border border-stark-border rounded-lg px-2.5 py-1.5 text-white">
+            <option value="0.75">0.75x</option>
+            <option value="1" selected>1x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2x</option>
+          </select>
+
+          <label class="tv-focusable cursor-pointer px-3 py-1.5 rounded-lg bg-stark-surface border border-stark-border hover:border-stark-cyan text-slate-200 font-semibold flex items-center gap-1.5">
+            <i class="fa-solid fa-closed-captioning text-stark-cyan"></i>
+            <span>Subtítulos (.srt / .vtt)</span>
+            <input type="file" accept=".srt,.vtt" onchange="handleSubtitleUpload(event)" class="hidden" />
+          </label>
+        </div>
+        <span id="player-resume-info" class="text-stark-cyan font-medium">El minuto exacto se guarda automáticamente.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: INSTALAR EN ANDROID / TV -->
+  <div id="install-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm" onclick="handleBackdrop(event, 'install-modal')">
+    <div class="modal-in w-full max-w-xl glass-card border border-stark-border rounded-2xl overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-stark-border bg-stark-bg/90 flex items-center justify-between">
+        <h3 class="font-display text-xl font-bold uppercase text-white flex items-center gap-2">
+          <i class="fa-solid fa-mobile-screen-button text-stark-cyan"></i>
+          <span>Instalar Marvel Stark en Android &amp; TV</span>
+        </h3>
+        <button type="button" onclick="closeModal('install-modal')" class="tv-focusable w-8 h-8 rounded-lg bg-stark-surface border border-stark-border text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-xs sm:text-sm text-slate-300">
+        <div class="bg-stark-bg border border-stark-border rounded-xl p-3.5 space-y-1">
+          <p class="font-bold text-white"><i class="fa-brands fa-android text-emerald-400 mr-1.5"></i>Android (Chrome)</p>
+          <p class="text-stark-muted">Abre el archivo o enlace en Chrome → menú de 3 puntos → <strong>Agregar a la pantalla principal</strong> o <strong>Instalar aplicación</strong>.</p>
+        </div>
+        <div class="bg-stark-bg border border-stark-border rounded-xl p-3.5 space-y-1">
+          <p class="font-bold text-white"><i class="fa-solid fa-tv text-stark-cyan mr-1.5"></i>Google TV / Android TV</p>
+          <p class="text-stark-muted">Abre la app en el navegador de la TV (o súbela a GitHub Pages / Netlify). Usa las flechas del control remoto para moverte, <strong>OK/Enter</strong> para abrir y <strong>Atrás/Esc</strong> para cerrar.</p>
+        </div>
+        <div class="bg-stark-bg border border-stark-border rounded-xl p-3.5 space-y-1">
+          <p class="font-bold text-white"><i class="fa-solid fa-cube text-stark-red mr-1.5"></i>Empaquetar APK</p>
+          <p class="text-stark-muted">Si la publicas en HTTPS, puedes envolverla con <strong>PWABuilder</strong> o <strong>Capacitor</strong> para generar un instalador APK.</p>
+        </div>
+        <div class="flex justify-end">
+          <button type="button" onclick="closeModal('install-modal')" class="tv-focusable px-4 py-2 rounded-xl bg-stark-red hover:bg-stark-redDark text-white font-semibold">
+            Entendido
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // -----------------------------------------------------------------
+    // EXACT USER ORDER: TODO MARVEL (VERBATIM)
+    // -----------------------------------------------------------------
+    const CATALOG = [
+      // FASE 1
+      { id: 'f1-1', phase: 'FASE 1', order: '1', label: 'Capitán América: The First Avenger', kind: 'movie' },
+      { id: 'f1-2', phase: 'FASE 1', order: '2', label: 'Capitana Marvel', kind: 'movie' },
+      { id: 'f1-3', phase: 'FASE 1', order: '3', label: 'Iron Man', kind: 'movie' },
+      { id: 'f1-4', phase: 'FASE 1', order: '4', label: 'Iron Man 2', kind: 'movie' },
+      { id: 'f1-5', phase: 'FASE 1', order: '5', label: 'The Incredible Hulk', kind: 'movie' },
+      { id: 'f1-6', phase: 'FASE 1', order: '6', label: 'Thor', kind: 'movie' },
+      { id: 'f1-7', phase: 'FASE 1', order: '7', label: '🔵AVENGERS', kind: 'movie' },
+
+      // FASE 2
+      { id: 'f2-1', phase: 'FASE 2', order: '1', label: 'Thor: The Dark World', kind: 'movie' },
+      { id: 'f2-2', phase: 'FASE 2', order: '2', label: 'Iron Man 3', kind: 'movie' },
+      { id: 'f2-3', phase: 'FASE 2', order: '3', label: 'Capitan América: The Winter Soldier', kind: 'movie' },
+      { id: 'f2-4', phase: 'FASE 2', order: '4', label: 'Guardian of the Galaxy', kind: 'movie' },
+      { id: 'f2-5', phase: 'FASE 2', order: '5', label: 'Guardian of the Galaxy 2', kind: 'movie' },
+      { id: 'f2-6', phase: 'FASE 2', order: '6', label: 'Daredevil [T1]', kind: 'series' },
+      { id: 'f2-7', phase: 'FASE 2', order: '7', label: 'Jessica Jones [T1]', kind: 'series' },
+      { id: 'f2-8', phase: 'FASE 2', order: '8', label: '🔴AVENGERS: Age of Ultron', kind: 'movie' },
+
+      // FASE 3
+      { id: 'f3-1', phase: 'FASE 3', order: '1', label: 'Ant-Man', kind: 'movie' },
+      { id: 'f3-2', phase: 'FASE 3', order: '2', label: 'Daredavil [T2]', kind: 'series' },
+      { id: 'f3-3', phase: 'FASE 3', order: '3', label: 'Luke Cage [T1]', kind: 'series' },
+      { id: 'f3-4', phase: 'FASE 3', order: '4', label: 'Iron Fist [T1]', kind: 'series' },
+      { id: 'f3-5', phase: 'FASE 3', order: '5', label: 'Defenders [T1]', kind: 'series' },
+      { id: 'f3-6', phase: 'FASE 3', order: '6', label: 'Capitan América: CIVIL WAR', kind: 'movie' },
+      { id: 'f3-7', phase: 'FASE 3', order: '7', label: 'Black Widow', kind: 'movie' },
+      { id: 'f3-8', phase: 'FASE 3', order: '8', label: 'Black Panther', kind: 'movie' },
+      { id: 'f3-9', phase: 'FASE 3', order: '9', label: 'Spider-Man: Homecoming', kind: 'movie' },
+      { id: 'f3-10', phase: 'FASE 3', order: '10', label: 'The Punisher [T1]', kind: 'series' },
+      { id: 'f3-11', phase: 'FASE 3', order: '11', label: 'Doctor strange', kind: 'movie' },
+      { id: 'f3-12', phase: 'FASE 3', order: '12', label: 'Jessica Jones [T2]', kind: 'series' },
+      { id: 'f3-13', phase: 'FASE 3', order: '13', label: 'Luke Cage [T2]', kind: 'series' },
+      { id: 'f3-14', phase: 'FASE 3', order: '14', label: 'Iron Fist [T2]', kind: 'series' },
+      { id: 'f3-15', phase: 'FASE 3', order: '15', label: 'Daredevil [T3]', kind: 'series' },
+      { id: 'f3-16', phase: 'FASE 3', order: '16', label: 'Thor: Ragnarok', kind: 'movie' },
+      { id: 'f3-17', phase: 'FASE 3', order: '17', label: 'The Punisher [T2]', kind: 'series' },
+      { id: 'f3-18', phase: 'FASE 3', order: '18', label: 'Jessica Jones [T3]', kind: 'series' },
+      { id: 'f3-19', phase: 'FASE 3', order: '19', label: 'Ant-Man and the Wasp', kind: 'movie' },
+      { id: 'f3-20', phase: 'FASE 3', order: '20', label: '🟡AVENGERS: Infinity War', kind: 'movie' },
+      { id: 'f3-21', phase: 'FASE 3', order: '21', label: '🟣AVENGERS: Endgame Encore', kind: 'movie' },
+
+      // FASE 4
+      { id: 'f4-1', phase: 'FASE 4', order: '1', label: 'LOKI [T1]', kind: 'series' },
+      { id: 'f4-2', phase: 'FASE 4', order: '2', label: 'WandaVision', kind: 'series' },
+      { id: 'f4-3', phase: 'FASE 4', order: '3', label: 'Shang Chi and the Legend of the Ten Rings', kind: 'movie' },
+      { id: 'f4-4', phase: 'FASE 4', order: '4', label: 'Falcón and the Winter Soldier', kind: 'series' },
+      { id: 'f4-5', phase: 'FASE 4', order: '5', label: 'Spider-Man Far From Home', kind: 'movie' },
+      { id: 'f4-6', phase: 'FASE 4', order: '6', label: 'Spider-Man', kind: 'movie' },
+      { id: 'f4-7', phase: 'FASE 4', order: '7', label: 'Spider-Man 2', kind: 'movie' },
+      { id: 'f4-8', phase: 'FASE 4', order: '8', label: 'Spider-Man 3', kind: 'movie' },
+      { id: 'f4-9', phase: 'FASE 4', order: '9', label: 'The Amazing Spider-Man', kind: 'movie' },
+      { id: 'f4-10', phase: 'FASE 4', order: '10', label: 'The Amazing Spider-Man 2', kind: 'movie' },
+      { id: 'f4-11', phase: 'FASE 4', order: '11', label: 'Spider-Man: No Way Home', kind: 'movie' },
+      { id: 'f4-12', phase: 'FASE 4', order: '12', label: 'Eternals', kind: 'movie' },
+      { id: 'f4-13', phase: 'FASE 4', order: '13', label: 'Dr strange: in the Multiverse of Madness', kind: 'movie' },
+      { id: 'f4-14', phase: 'FASE 4', order: '14', label: 'Hawkeye', kind: 'series' },
+      { id: 'f4-15', phase: 'FASE 4', order: '15', label: 'Moon Knight', kind: 'series' },
+      { id: 'f4-16', phase: 'FASE 4', order: '16', label: 'Black Panther: Wakanda Forever', kind: 'movie' },
+      { id: 'f4-17', phase: 'FASE 4', order: '17', label: 'Echo', kind: 'series' },
+      { id: 'f4-18', phase: 'FASE 4', order: '18', label: 'She-Hulk', kind: 'series' },
+      { id: 'f4-19', phase: 'FASE 4', order: '19', label: 'Ms. Marvel', kind: 'series' },
+      { id: 'f4-20', phase: 'FASE 4', order: '20', label: 'Thor: Love and Thunder', kind: 'movie' },
+      { id: 'f4-21', phase: 'FASE 4', order: '21', label: 'Ironheart', kind: 'series' },
+      { id: 'f4-22', phase: 'FASE 4', order: '22', label: 'Ant-Man and the Wasp: Quantumania', kind: 'movie' },
+      { id: 'f4-23', phase: 'FASE 4', order: '23', label: 'Guardian of the Galaxy 3', kind: 'movie' },
+      { id: 'f4-24', phase: 'FASE 4', order: '24', label: 'The Marvels', kind: 'movie' },
+      { id: 'f4-25', phase: 'FASE 4', order: '25', label: 'Loki [T2]', kind: 'series' },
+
+      // FASE X-MEN — *Universo FOX*
+      { id: 'fx-1', phase: 'FASE X-MEN', subphase: '*Universo FOX*', order: '1', label: 'X-Men: First Class', kind: 'movie' },
+      { id: 'fx-2', phase: 'FASE X-MEN', subphase: '*Universo FOX*', order: '2', label: 'X-Men Origins Wolverine', kind: 'movie' },
+      { id: 'fx-3', phase: 'FASE X-MEN', subphase: '*Universo FOX*', order: '3', label: 'X-Men', kind: 'movie' },
+      { id: 'fx-4', phase: 'FASE X-MEN', subphase: '*Universo FOX*', order: '4', label: 'X-Men 2', kind: 'movie' },
+      { id: 'fx-5', phase: 'FASE X-MEN', subphase: '*Universo FOX*', order: '5', label: 'X-Men 3: The last Stand', kind: 'movie' },
+      { id: 'fx-6', phase: 'FASE X-MEN', subphase: '*Universo FOX*', order: '6', label: 'Wolverine: Inmortal', kind: 'movie' },
+      { id: 'fx-7', phase: 'FASE X-MEN', subphase: '*Universo FOX*', order: '7', label: 'X-Men: Days of Future Past', kind: 'movie' },
+      { id: 'fx-8', phase: 'FASE X-MEN', subphase: '*Universo FOX*', order: '8', label: 'X-Men: Apocalypse', kind: 'movie' },
+      { id: 'fx-9', phase: 'FASE X-MEN', subphase: '*Universo FOX*', order: '9', label: 'X-Men: Dark Phoenix', kind: 'movie' },
+
+      // FASE X-MEN — *Universo Deadpool*
+      { id: 'fd-1', phase: 'FASE X-MEN', subphase: '*Universo Deadpool*', order: '1', label: 'Deadpool', kind: 'movie' },
+      { id: 'fd-2', phase: 'FASE X-MEN', subphase: '*Universo Deadpool*', order: '2', label: 'Logan', kind: 'movie' },
+      { id: 'fd-3', phase: 'FASE X-MEN', subphase: '*Universo Deadpool*', order: '3', label: 'Deadpool 2', kind: 'movie' },
+
+      // FASE 5 [Final]
+      { id: 'f5-1', phase: 'FASE 5 [Final]', order: '1', label: 'Deadpool & Wolverine', kind: 'movie' },
+      { id: 'f5-2', phase: 'FASE 5 [Final]', order: '2', label: 'Agatha all Along', kind: 'series' },
+      { id: 'f5-2b', phase: 'FASE 5 [Final]', order: '—', label: 'Daredevil: Born Again [T1]', kind: 'series' },
+      { id: 'f5-3', phase: 'FASE 5 [Final]', order: '3', label: 'Capitan América: Brand New World', kind: 'movie' },
+      { id: 'f5-4', phase: 'FASE 5 [Final]', order: '4', label: 'Thunderbolts', kind: 'movie' },
+      { id: 'f5-5', phase: 'FASE 5 [Final]', order: '5', label: 'Daredevil: Born Again [T2]', kind: 'series' },
+      { id: 'f5-6', phase: 'FASE 5 [Final]', order: '6', label: 'The Punisher one last Kill', kind: 'movie' },
+      { id: 'f5-7', phase: 'FASE 5 [Final]', order: '7', label: 'Spider-Man: Brand New Day', kind: 'movie' },
+      { id: 'f5-8', phase: 'FASE 5 [Final]', order: '8', label: 'VisionQuest', kind: 'series' },
+      { id: 'f5-9', phase: 'FASE 5 [Final]', order: '9', label: 'The 4 Fantastic: first steps', kind: 'movie' },
+      { id: 'f5-10', phase: 'FASE 5 [Final]', order: '10•', label: '🟢AVENGERS DOOMSDAY', kind: 'movie' },
+      { id: 'f5-11', phase: 'FASE 5 [Final]', order: '11•', label: '🟠AVENGERS SECRET WARS', kind: 'movie' }
+    ];
+
+    const PHASE_ORDER = ['FASE 1', 'FASE 2', 'FASE 3', 'FASE 4', 'FASE X-MEN', 'FASE 5 [Final]'];
+    const EXTRA_MAX = 15;
+    const DB_NAME = 'MarvelStarkDB';
+    const STORE_NAME = 'files';
+    const META_KEY = 'marvel_stark_meta_v1';
+
+    let db = null;
+    let vaultFiles = [];
+    let currentTab = 'catalogo';
+    let activeEpisodesMediaId = null;
+    let activeResumeKey = null;
+    let activeBlobUrl = null;
+    let activeSubUrl = null;
+    let resumeTimer = null;
+
+    let appMeta = {
+      watched: {},
+      resumeMap: {},
+      epWatched: {},
+      customEpisodes: {},
+      extraItems: [] // max 15: { id, title, kind, note, createdAt }
+    };
+
+    function getAllMediaItems() {
+      return [...CATALOG, ...appMeta.extraItems];
+    }
+
+    // -----------------------------------------------------------------
+    // STORAGE & METADATA
+    // -----------------------------------------------------------------
+    function loadMeta() {
+      try {
+        const raw = localStorage.getItem(META_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          appMeta = {
+            watched: { ...(p.watched || {}) },
+            resumeMap: { ...(p.resumeMap || {}) },
+            epWatched: { ...(p.epWatched || {}) },
+            customEpisodes: { ...(p.customEpisodes || {}) },
+            extraItems: Array.isArray(p.extraItems) ? p.extraItems.slice(0, EXTRA_MAX) : []
+          };
+        }
+      } catch (e) { console.warn(e); }
+    }
+
+    function saveMeta() {
+      try { localStorage.setItem(META_KEY, JSON.stringify(appMeta)); } catch (e) { console.warn(e); }
+    }
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const database = req.result;
+          if (!database.objectStoreNames.contains(STORE_NAME)) {
+            database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => { db = req.result; resolve(db); };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbPut(record) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(record);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function dbGet(id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbGetAll() {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbDelete(id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function refreshFiles() {
+      const all = await dbGetAll();
+      vaultFiles = all.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const totalBytes = vaultFiles.reduce((acc, f) => acc + (f.size || 0), 0);
+      document.getElementById('storage-usage-text').textContent = `${formatBytes(totalBytes)} usados (${vaultFiles.length} archivos)`;
+      document.getElementById('vault-count-badge').textContent = String(vaultFiles.length);
+      updateExtraBadges();
+    }
+
+    // -----------------------------------------------------------------
+    // HELPERS
+    // -----------------------------------------------------------------
+    function formatBytes(bytes) {
+      if (!bytes) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+      const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+      return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+    }
+
+    function formatTime(sec) {
+      const s = Math.floor(sec || 0);
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const icon = type === 'success' ? 'fa-circle-check text-emerald-400'
+        : type === 'gold' ? 'fa-star text-stark-gold'
+        : type === 'error' ? 'fa-circle-exclamation text-red-400'
+        : 'fa-circle-info text-stark-cyan';
+      el.className = 'modal-in flex items-center gap-2.5 glass-card border border-stark-border text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-2xl';
+      el.innerHTML = `<i class="fa-solid ${icon}"></i><span>${escapeHtml(msg)}</span>`;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2400);
+    }
+
+    // -----------------------------------------------------------------
+    // EPISODE HELPERS
+    // -----------------------------------------------------------------
+    function getDefaultSeason(item) {
+      const m = item && item.label ? item.label.match(/\[T(\d+)\]/i) : null;
+      return m ? Number(m[1]) : 1;
+    }
+
+    function getEpisodesForSeries(mediaId) {
+      const item = getAllMediaItems().find(c => c.id === mediaId);
+      const season = getDefaultSeason(item);
+      const base = Array.from({ length: 8 }, (_, idx) => ({
+        key: `s${season}e${idx + 1}`,
+        season,
+        number: idx + 1,
+        title: `Episodio ${idx + 1}`
+      }));
+      const custom = appMeta.customEpisodes[mediaId] || [];
+      return [...base, ...custom].sort((a, b) => (a.season - b.season) || (a.number - b.number));
+    }
+
+    function getEpisodeFile(mediaId, epKey) {
+      return vaultFiles.find(f => f.mediaId === mediaId && f.episodeKey === epKey) || null;
+    }
+
+    function getMediaFile(mediaId) {
+      return vaultFiles.find(f => f.mediaId === mediaId && !f.episodeKey) || null;
+    }
+
+    function isEpisodeWatched(mediaId, epKey) {
+      return Boolean(appMeta.epWatched[mediaId] && appMeta.epWatched[mediaId][epKey]);
+    }
+
+    function toggleEpisodeWatched(mediaId, epKey) {
+      if (!appMeta.epWatched[mediaId]) appMeta.epWatched[mediaId] = {};
+      if (appMeta.epWatched[mediaId][epKey]) delete appMeta.epWatched[mediaId][epKey];
+      else appMeta.epWatched[mediaId][epKey] = true;
+      saveMeta();
+      renderEpisodesList();
+      if (currentTab === 'extra') renderExtraView();
+      else renderMediaView();
+    }
+
+    function toggleWatched(mediaId) {
+      if (appMeta.watched[mediaId]) delete appMeta.watched[mediaId];
+      else appMeta.watched[mediaId] = true;
+      saveMeta();
+      updateWatchedSummary();
+      if (currentTab === 'extra') renderExtraView();
+      else renderMediaView();
+    }
+
+    // -----------------------------------------------------------------
+    // NAVIGATION & RENDERING
+    // -----------------------------------------------------------------
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('bg-stark-red', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('shadow-redGlow', active);
+        btn.classList.toggle('text-slate-300', !active);
+      });
+
+      document.getElementById('section-media').classList.toggle('hidden', tab === 'extra' || tab === 'nube');
+      document.getElementById('section-extra').classList.toggle('hidden', tab !== 'extra');
+      document.getElementById('section-nube').classList.toggle('hidden', tab !== 'nube');
+
+      if (tab === 'extra') renderExtraView();
+      else if (tab === 'nube') renderVaultTable();
+      else renderMediaView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateWatchedSummary() {
+      const all = getAllMediaItems();
+      const done = all.filter(i => Boolean(appMeta.watched[i.id])).length;
+      document.getElementById('watched-summary').textContent = `${done} / ${all.length}`;
+    }
+
+    function updateExtraBadges() {
+      const count = appMeta.extraItems.length;
+      const pct = Math.round((count / EXTRA_MAX) * 100);
+      document.getElementById('extra-count-badge').textContent = `${count}/${EXTRA_MAX}`;
+      const pill = document.getElementById('extra-counter-pill');
+      if (pill) pill.textContent = `${count} / ${EXTRA_MAX}`;
+      const pctLabel = document.getElementById('extra-pct-label');
+      if (pctLabel) pctLabel.textContent = `${pct}%`;
+      const bar = document.getElementById('extra-bar');
+      if (bar) bar.style.width = `${pct}%`;
+      const addBtn = document.getElementById('extra-add-btn');
+      if (addBtn) {
+        addBtn.disabled = count >= EXTRA_MAX;
+        addBtn.classList.toggle('opacity-50', count >= EXTRA_MAX);
+        addBtn.classList.toggle('cursor-not-allowed', count >= EXTRA_MAX);
+      }
+    }
+
+    function renderMediaView() {
+      updateWatchedSummary();
+      const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+      const phaseFilter = document.getElementById('phase-filter').value;
+      const statusFilter = document.getElementById('status-filter').value;
+
+      const list = CATALOG.filter(item => {
+        if (currentTab === 'peliculas' && item.kind !== 'movie') return false;
+        if (currentTab === 'series' && item.kind !== 'series') return false;
+        if (phaseFilter !== 'all' && item.phase !== phaseFilter) return false;
+
+        const fileRec = getMediaFile(item.id);
+        const epCount = item.kind === 'series' ? vaultFiles.filter(f => f.mediaId === item.id && f.episodeKey).length : 0;
+        const hasAnyFile = Boolean(fileRec) || epCount > 0;
+        const isWatched = Boolean(appMeta.watched[item.id]);
+
+        if (statusFilter === 'with-file' && !hasAnyFile) return false;
+        if (statusFilter === 'watched' && !isWatched) return false;
+        if (statusFilter === 'pending' && isWatched) return false;
+
+        if (q) {
+          const hay = `${item.label} ${item.phase} ${item.subphase || ''} ${item.order}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const container = document.getElementById('catalog-container');
+      if (list.length === 0) {
+        container.innerHTML = `<div class="glass-card border border-dashed border-stark-border rounded-2xl p-10 text-center text-stark-muted">No hay títulos que coincidan con el filtro.</div>`;
+        return;
+      }
+
+      container.innerHTML = PHASE_ORDER
+        .map(phase => {
+          const group = list.filter(i => i.phase === phase);
+          if (!group.length) return '';
+
+          let bodyHtml = '';
+          if (phase === 'FASE X-MEN') {
+            const subGroups = ['*Universo FOX*', '*Universo Deadpool*'];
+            bodyHtml = subGroups.map(sub => {
+              const subItems = group.filter(i => i.subphase === sub);
+              if (!subItems.length) return '';
+              return `
+                <div class="space-y-3">
+                  <h4 class="font-display text-base uppercase tracking-wider text-stark-cyan flex items-center gap-2">
+                    <i class="fa-solid fa-dna"></i><span>${escapeHtml(sub)}</span>
+                  </h4>
+                  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    ${subItems.map(renderMediaCard).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('');
+          } else {
+            bodyHtml = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">${group.map(renderMediaCard).join('')}</div>`;
+          }
+
+          return `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between border-b border-stark-border pb-2">
+                <h3 class="font-display text-2xl uppercase tracking-wide text-white flex items-center gap-2.5">
+                  <span class="w-1.5 h-6 rounded-full bg-gradient-to-b from-stark-red to-stark-cyan"></span>
+                  <span>${escapeHtml(phase)}</span>
+                </h3>
+                <span class="text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-stark-surface border border-stark-border text-stark-muted">${group.length} títulos</span>
+              </div>
+              ${bodyHtml}
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function renderMediaCard(item, isExtra = false) {
+      const isWatched = Boolean(appMeta.watched[item.id]);
+      const fileRec = getMediaFile(item.id);
+      const isVideo = fileRec && (fileRec.mime || '').startsWith('video/');
+      const resumeSec = appMeta.resumeMap[item.id] || 0;
+
+      let seriesBadge = '';
+      if (item.kind === 'series') {
+        const eps = getEpisodesForSeries(item.id);
+        const uploadedEps = eps.filter(ep => Boolean(getEpisodeFile(item.id, ep.key))).length;
+        const watchedEps = eps.filter(ep => isEpisodeWatched(item.id, ep.key)).length;
+        seriesBadge = `
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stark-cyan/15 text-stark-cyan border border-stark-cyan/35">
+            ${uploadedEps}/${eps.length} ep. subidos
+          </span>
+          <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-stark-surface2 text-slate-200 border border-stark-border">
+            ${watchedEps}/${eps.length} vistos
+          </span>
+        `;
+      }
+
+      return `
+        <article class="glass-card rounded-2xl border p-4 flex flex-col justify-between gap-3 transition-all ${
+          isWatched ? 'border-emerald-500/40 opacity-90' : 'border-stark-border hover:border-stark-cyan/55'
+        }">
+          <div class="flex items-start gap-3">
+            <button type="button" onclick="toggleWatched('${item.id}')" aria-label="Marcar visto"
+              class="tv-focusable w-6 h-6 rounded-md border-2 flex items-center justify-center shrink-0 mt-0.5 ${
+                isWatched ? 'bg-emerald-500 border-emerald-500 text-slate-950' : 'border-slate-500 text-transparent'
+              }">
+              <i class="fa-solid fa-check text-[11px] font-bold"></i>
+            </button>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2 text-[11px] text-stark-muted font-mono">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-stark-gold font-bold">${escapeHtml(item.order || 'EX')}</span>
+                  <span>·</span>
+                  <span class="uppercase">${item.kind === 'series' ? 'Serie' : 'Película'}</span>
+                </div>
+                ${isExtra ? `<span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-stark-cyan/15 text-stark-cyan border border-stark-cyan/30">Extra</span>` : ''}
+              </div>
+              <h4 class="font-semibold text-sm sm:text-base leading-snug ${isWatched ? 'line-through text-slate-400' : 'text-white'}">
+                ${escapeHtml(item.label)}
+              </h4>
+              ${item.note ? `<p class="text-[11px] text-stark-cyan/90 mt-0.5 truncate">${escapeHtml(item.note)}</p>` : ''}
+              <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                ${fileRec
+                  ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">${formatBytes(fileRec.size)}</span>`
+                  : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-stark-bg text-slate-400 border border-stark-border">Sin archivo</span>`
+                }
+                ${seriesBadge}
+                ${resumeSec > 5 ? `<span class="text-[10px] text-stark-gold font-medium"><i class="fa-solid fa-clock-rotate-left mr-1"></i>${formatTime(resumeSec)}</span>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-stark-border/70">
+            ${item.kind === 'series' ? `
+              <button type="button" onclick="openEpisodesModal('${item.id}')"
+                class="tv-focusable flex-1 py-1.5 px-2.5 rounded-xl bg-stark-cyan text-slate-950 hover:bg-sky-400 text-xs font-bold flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-list-ol"></i><span>Episodios</span>
+              </button>` : ''}
+            ${fileRec && isVideo ? `
+              <button type="button" onclick="playFile('${fileRec.id}', '${item.id}', '${escapeHtml(item.label)}', '')"
+                class="tv-focusable flex-1 py-1.5 px-2.5 rounded-xl bg-stark-red hover:bg-stark-redDark text-white text-xs font-semibold flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-play"></i><span>Ver</span>
+              </button>` : ''}
+            ${fileRec ? `
+              <button type="button" onclick="downloadFile('${fileRec.id}')"
+                class="tv-focusable py-1.5 px-2.5 rounded-xl bg-stark-surface2 border border-stark-border text-stark-gold text-xs font-semibold" title="Descargar">
+                <i class="fa-solid fa-download"></i>
+              </button>` : ''}
+            <button type="button" onclick="openUploadModal('${item.id}', '')"
+              class="tv-focusable ${fileRec || item.kind === 'series' ? 'py-1.5 px-2.5' : 'flex-1 py-1.5 px-2.5'} rounded-xl bg-stark-bg border border-stark-border hover:border-stark-cyan text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-cloud-arrow-up"></i><span>${fileRec ? 'Cambiar' : 'Subir'}</span>
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    // -----------------------------------------------------------------
+    // EXTRA (MAX 15) LOGIC
+    // -----------------------------------------------------------------
+    function handleAddExtraItem(e) {
+      e.preventDefault();
+      if (appMeta.extraItems.length >= EXTRA_MAX) {
+        return showToast(`Límite alcanzado: máximo ${EXTRA_MAX} títulos en Extra.`, 'error');
+      }
+      const title = (document.getElementById('extra-title').value || '').trim();
+      if (!title) return;
+      const kind = document.getElementById('extra-kind').value === 'series' ? 'series' : 'movie';
+      const note = (document.getElementById('extra-note').value || '').trim();
+      const idx = appMeta.extraItems.length + 1;
+
+      appMeta.extraItems.push({
+        id: 'extra-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        phase: 'EXTRA',
+        order: String(idx),
+        label: title,
+        kind,
+        note,
+        createdAt: Date.now()
+      });
+      saveMeta();
+      document.getElementById('extra-title').value = '';
+      document.getElementById('extra-note').value = '';
+      updateExtraBadges();
+      updateWatchedSummary();
+      renderExtraView();
+      showToast(`"${title}" agregado a Extra (${appMeta.extraItems.length}/${EXTRA_MAX})`, 'success');
+    }
+
+    function renderExtraView() {
+      updateExtraBadges();
+      updateWatchedSummary();
+      const grid = document.getElementById('extra-grid');
+      if (!appMeta.extraItems.length) {
+        grid.innerHTML = `<div class="col-span-full glass-card border border-dashed border-stark-border rounded-2xl p-10 text-center text-stark-muted">Aún no tienes títulos en Extra. Agrega hasta 15 películas o series arriba.</div>`;
+        return;
+      }
+      grid.innerHTML = appMeta.extraItems.map((item, idx) =>
+        renderMediaCard({ ...item, order: `${idx + 1}/${EXTRA_MAX}` }, true)
+      ).join('');
+    }
+
+    // -----------------------------------------------------------------
+    // EPISODES MODAL
+    // -----------------------------------------------------------------
+    function openEpisodesModal(mediaId) {
+      const item = getAllMediaItems().find(c => c.id === mediaId);
+      if (!item) return;
+      activeEpisodesMediaId = mediaId;
+      document.getElementById('episodes-modal-title').textContent = item.label;
+      document.getElementById('custom-ep-season').value = getDefaultSeason(item);
+      document.getElementById('custom-ep-num').value = '';
+      document.getElementById('custom-ep-title').value = '';
+      renderEpisodesList();
+      document.getElementById('episodes-modal').classList.remove('hidden');
+    }
+
+    function handleAddCustomEpisode(e) {
+      e.preventDefault();
+      if (!activeEpisodesMediaId) return;
+      const season = Math.max(1, Number(document.getElementById('custom-ep-season').value || 1));
+      const number = Math.max(1, Number(document.getElementById('custom-ep-num').value || 1));
+      const title = (document.getElementById('custom-ep-title').value || '').trim() || `Episodio ${number}`;
+      const key = `s${season}e${number}`;
+
+      if (!appMeta.customEpisodes[activeEpisodesMediaId]) appMeta.customEpisodes[activeEpisodesMediaId] = [];
+      const arr = appMeta.customEpisodes[activeEpisodesMediaId];
+      const idx = arr.findIndex(x => x.key === key);
+      const record = { key, season, number, title };
+      if (idx >= 0) arr[idx] = record;
+      else arr.push(record);
+
+      saveMeta();
+      document.getElementById('custom-ep-num').value = '';
+      document.getElementById('custom-ep-title').value = '';
+      renderEpisodesList();
+      if (currentTab === 'extra') renderExtraView();
+      else renderMediaView();
+      showToast(`Episodio T${season}·Ep.${number} agregado`, 'success');
+    }
+
+    function renderEpisodesList() {
+      const mediaId = activeEpisodesMediaId;
+      const item = getAllMediaItems().find(c => c.id === mediaId);
+      if (!item) return;
+
+      const eps = getEpisodesForSeries(mediaId);
+      const uploadedCount = eps.filter(ep => Boolean(getEpisodeFile(mediaId, ep.key))).length;
+      const watchedCount = eps.filter(ep => isEpisodeWatched(mediaId, ep.key)).length;
+      document.getElementById('episodes-modal-meta').textContent =
+        `${item.phase} · ${uploadedCount}/${eps.length} subidos · ${watchedCount}/${eps.length} vistos`;
+
+      document.getElementById('episodes-list-container').innerHTML = eps.map(ep => {
+        const rec = getEpisodeFile(mediaId, ep.key);
+        const isWatched = isEpisodeWatched(mediaId, ep.key);
+        const isVideo = rec && (rec.mime || '').startsWith('video/');
+        const resumeKey = `${mediaId}::${ep.key}`;
+        const resumeSec = appMeta.resumeMap[resumeKey] || 0;
+        const epLabel = `${item.label} · T${ep.season} Ep.${ep.number} (${ep.title})`;
+
+        return `
+          <div class="rounded-xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            isWatched ? 'bg-stark-bg/60 border-emerald-500/35' : 'bg-stark-bg border-stark-border'
+          }">
+            <div class="flex items-start gap-3 min-w-0">
+              <button type="button" onclick="toggleEpisodeWatched('${mediaId}', '${ep.key}')"
+                class="tv-focusable w-6 h-6 rounded-md border-2 flex items-center justify-center shrink-0 mt-0.5 ${
+                  isWatched ? 'bg-emerald-500 border-emerald-500 text-slate-950' : 'border-slate-500 text-transparent'
+                }">
+                <i class="fa-solid fa-check text-[11px] font-bold"></i>
+              </button>
+              <div class="min-w-0">
+                <p class="font-semibold text-sm ${isWatched ? 'line-through text-slate-400' : 'text-white'} truncate">
+                  T${ep.season} · Ep. ${ep.number} — ${escapeHtml(ep.title)}
+                </p>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[11px]">
+                  ${rec
+                    ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 font-semibold">${escapeHtml(rec.name)} (${formatBytes(rec.size)})</span>`
+                    : `<span class="px-2 py-0.5 rounded-full bg-stark-surface text-slate-400 border border-stark-border">Sin archivo</span>`
+                  }
+                  ${resumeSec > 5 ? `<span class="text-stark-gold font-medium">${formatTime(resumeSec)}</span>` : ''}
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              ${rec && isVideo ? `
+                <button type="button" onclick="playFile('${rec.id}', '${mediaId}', '${escapeHtml(epLabel)}', '${ep.key}')"
+                  class="tv-focusable px-3 py-1.5 rounded-lg bg-stark-red hover:bg-stark-redDark text-white text-xs font-semibold flex items-center gap-1">
+                  <i class="fa-solid fa-play"></i><span>Ver</span>
+                </button>` : ''}
+              ${rec ? `
+                <button type="button" onclick="downloadFile('${rec.id}')"
+                  class="tv-focusable px-2.5 py-1.5 rounded-lg bg-stark-surface border border-stark-border text-stark-gold text-xs font-semibold" title="Descargar">
+                  <i class="fa-solid fa-download"></i>
+                </button>` : ''}
+              <button type="button" onclick="openUploadModal('${mediaId}', '${ep.key}')"
+                class="tv-focusable px-3 py-1.5 rounded-lg bg-stark-surface2 border border-stark-border hover:border-stark-cyan text-white text-xs font-semibold flex items-center gap-1">
+                <i class="fa-solid fa-cloud-arrow-up"></i><span>${rec ? 'Cambiar' : 'Subir'}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // -----------------------------------------------------------------
+    // UPLOAD & VAULT TABLE
+    // -----------------------------------------------------------------
+    function populateEpisodePicker(mediaId, selectedKey = '') {
+      const wrap = document.getElementById('upload-episode-picker-wrap');
+      const sel = document.getElementById('upload-episode-select');
+      const item = getAllMediaItems().find(c => c.id === mediaId);
+      if (!item || item.kind !== 'series') {
+        wrap.classList.add('hidden');
+        sel.innerHTML = '';
+        return;
+      }
+      const eps = getEpisodesForSeries(mediaId);
+      sel.innerHTML = `<option value="">Archivo general de la serie</option>` +
+        eps.map(ep => `<option value="${ep.key}">T${ep.season} · Ep. ${ep.number} — ${escapeHtml(ep.title)}</option>`).join('');
+      sel.value = selectedKey || '';
+      wrap.classList.remove('hidden');
+    }
+
+    function handleUploadMediaChange() {
+      populateEpisodePicker(document.getElementById('upload-media-select').value, '');
+    }
+
+    function openUploadModal(mediaId = '__standalone__', episodeKey = '') {
+      const sel = document.getElementById('upload-media-select');
+      const extraOptions = appMeta.extraItems.map(i =>
+        `<option value="${i.id}">EXTRA — ${escapeHtml(i.label)}</option>`
+      ).join('');
+      sel.innerHTML = `<option value="__standalone__">📁 Archivo independiente (Mi Nube)</option>` +
+        extraOptions +
+        CATALOG.map(i => `<option value="${i.id}">${escapeHtml(i.phase)} — ${escapeHtml(i.label)}</option>`).join('');
+      sel.value = mediaId || '__standalone__';
+      populateEpisodePicker(sel.value, episodeKey);
+      document.getElementById('upload-file-input').value = '';
+      document.getElementById('upload-modal').classList.remove('hidden');
+    }
+
+    async function handleUploadSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('upload-file-input');
+      const file = input.files && input.files[0];
+      if (!file) return;
+
+      const mediaId = document.getElementById('upload-media-select').value;
+      const episodeKey = document.getElementById('upload-episode-select').value || '';
+      const item = getAllMediaItems().find(c => c.id === mediaId);
+      let mediaTitle = item ? `${item.phase} · ${item.label}` : 'Archivo independiente';
+      if (item && episodeKey) {
+        const ep = getEpisodesForSeries(mediaId).find(x => x.key === episodeKey);
+        if (ep) mediaTitle += ` · T${ep.season}·Ep.${ep.number}`;
+      }
+
+      const btn = document.getElementById('upload-submit-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Guardando...</span>';
+
+      try {
+        await dbPut({
+          id: 'file-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          mediaId,
+          episodeKey,
+          mediaTitle,
+          name: file.name,
+          mime: file.type || 'application/octet-stream',
+          size: file.size,
+          blob: file,
+          createdAt: Date.now()
+        });
+        await refreshFiles();
+        closeModal('upload-modal');
+        showToast(`"${file.name}" guardado en Marvel Stark`, 'success');
+        if (currentTab === 'nube') renderVaultTable();
+        else if (currentTab === 'extra') renderExtraView();
+        else renderMediaView();
+        if (!document.getElementById('episodes-modal').classList.contains('hidden')) renderEpisodesList();
+      } catch (err) {
+        console.error(err);
+        showToast('Error al guardar el archivo.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i><span>Guardar en bóveda</span>';
+      }
+    }
+
+    function renderVaultTable() {
+      const tbody = document.getElementById('vault-table-body');
+      if (!vaultFiles.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-stark-muted">No hay archivos guardados en IndexedDB todavía.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = vaultFiles.map(f => {
+        const isVideo = (f.mime || '').startsWith('video/');
+        const epBadge = f.episodeKey
+          ? `<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-stark-cyan/15 text-stark-cyan border border-stark-cyan/30">${escapeHtml(f.episodeKey.toUpperCase())}</span>`
+          : '';
+        return `
+          <tr class="hover:bg-stark-surface2/50">
+            <td class="py-3 px-4 font-medium text-white">${escapeHtml(f.name)}</td>
+            <td class="py-3 px-4 text-xs text-slate-300">${escapeHtml(f.mediaTitle || f.mediaId)}${epBadge}</td>
+            <td class="py-3 px-4 text-xs text-slate-400 font-mono">${escapeHtml(f.mime || 'archivo')}</td>
+            <td class="py-3 px-4 text-xs text-stark-gold font-bold">${formatBytes(f.size)}</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                ${isVideo ? `<button type="button" onclick="playFile('${f.id}', '${f.mediaId}', '${escapeHtml(f.mediaTitle || f.name)}', '${escapeHtml(f.episodeKey || '')}')" class="tv-focusable px-2.5 py-1.5 rounded-lg bg-stark-red text-white text-xs" title="Reproducir"><i class="fa-solid fa-play"></i></button>` : ''}
+                <button type="button" onclick="downloadFile('${f.id}')" class="tv-focusable px-2.5 py-1.5 rounded-lg bg-stark-bg border border-stark-border text-stark-gold text-xs" title="Descargar"><i class="fa-solid fa-download"></i></button>
+                <button type="button" onclick="renameFile('${f.id}')" class="tv-focusable px-2.5 py-1.5 rounded-lg bg-stark-bg border border-stark-border text-stark-cyan text-xs" title="Renombrar"><i class="fa-solid fa-pen"></i></button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function renameFile(id) {
+      const rec = await dbGet(id);
+      if (!rec) return;
+      const nextName = prompt('Nuevo nombre de archivo:', rec.name);
+      if (!nextName || !nextName.trim()) return;
+      rec.name = nextName.trim();
+      await dbPut(rec);
+      await refreshFiles();
+      renderVaultTable();
+      showToast('Archivo renombrado', 'success');
+    }
+
+    async function downloadFile(id) {
+      const rec = await dbGet(id);
+      if (!rec || !rec.blob) return showToast('Archivo no encontrado.', 'error');
+      const url = URL.createObjectURL(rec.blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = rec.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast(`Descargando ${rec.name}`, 'gold');
+    }
+
+    async function deleteFile(id) {
+      await dbDelete(id);
+      await refreshFiles();
+      renderVaultTable();
+      if (currentTab === 'extra') renderExtraView();
+      else renderMediaView();
+      if (!document.getElementById('episodes-modal').classList.contains('hidden')) renderEpisodesList();
+      showToast('Archivo eliminado');
+    }
+
+    // -----------------------------------------------------------------
+    // VIDEO PLAYER (.SRT -> .VTT + SPEED + FULLSCREEN + RESUME)
+    // -----------------------------------------------------------------
+    async function playFile(fileId, mediaId, title, episodeKey = '') {
+      const rec = await dbGet(fileId);
+      if (!rec || !rec.blob) return showToast('No se encontró el video.', 'error');
+
+      cleanupPlayer();
+      const key = episodeKey ? `${mediaId}::${episodeKey}` : mediaId;
+      activeResumeKey = key;
+      activeBlobUrl = URL.createObjectURL(rec.blob);
+
+      const video = document.getElementById('vault-video');
+      video.src = activeBlobUrl;
+      video.playbackRate = 1;
+      document.getElementById('player-speed').value = '1';
+      document.getElementById('player-title').textContent = title;
+      document.getElementById('player-meta').textContent = `${rec.name} · ${formatBytes(rec.size)}`;
+      document.getElementById('player-dl-btn').onclick = () => downloadFile(fileId);
+
+      const resume = appMeta.resumeMap[key] || 0;
+      document.getElementById('player-resume-info').textContent =
+        resume > 5 ? `Reanudando desde ${formatTime(resume)}...` : 'El minuto exacto se guarda automáticamente.';
+
+      video.onloadedmetadata = () => {
+        if (resume > 5 && resume < video.duration - 5) video.currentTime = resume;
+        video.play().catch(() => {});
+      };
+
+      resumeTimer = setInterval(() => {
+        if (!video.paused && video.currentTime > 2 && activeResumeKey) {
+          appMeta.resumeMap[activeResumeKey] = Math.floor(video.currentTime);
+          saveMeta();
+        }
+      }, 3000);
+
+      document.getElementById('player-modal').classList.remove('hidden');
+    }
+
+    function togglePlayerFullscreen() {
+      const stage = document.getElementById('player-stage');
+      if (!document.fullscreenElement) {
+        (stage.requestFullscreen || stage.webkitRequestFullscreen || (() => {})).call(stage);
+      } else {
+        (document.exitFullscreen || document.webkitExitFullscreen || (() => {})).call(document);
+      }
+    }
+
+    function setPlaybackSpeed(val) {
+      document.getElementById('vault-video').playbackRate = Number(val) || 1;
+    }
+
+    function srtToVtt(srtText) {
+      const normalized = srtText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+      const blocks = normalized.split(/\n\s*\n/).map(block => {
+        const lines = block.split('\n');
+        if (lines.length >= 2 && /^\d+$/.test(lines[0].trim())) lines.shift();
+        if (lines[0]) lines[0] = lines[0].replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+        return lines.join('\n');
+      });
+      return 'WEBVTT\n\n' + blocks.join('\n\n');
+    }
+
+    async function handleSubtitleUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const video = document.getElementById('vault-video');
+      video.querySelectorAll('track').forEach(t => t.remove());
+      if (activeSubUrl) { URL.revokeObjectURL(activeSubUrl); activeSubUrl = null; }
+
+      let text = await file.text();
+      if (file.name.toLowerCase().endsWith('.srt')) text = srtToVtt(text);
+      const blob = new Blob([text], { type: 'text/vtt' });
+      activeSubUrl = URL.createObjectURL(blob);
+
+      const track = document.createElement('track');
+      track.kind = 'subtitles';
+      track.label = file.name;
+      track.srclang = 'es';
+      track.src = activeSubUrl;
+      track.default = true;
+      video.appendChild(track);
+      showToast(`Subtítulos cargados: ${file.name}`, 'success');
+      e.target.value = '';
+    }
+
+    function cleanupPlayer() {
+      if (resumeTimer) { clearInterval(resumeTimer); resumeTimer = null; }
+      const video = document.getElementById('vault-video');
+      if (activeResumeKey && video.currentTime > 2) {
+        appMeta.resumeMap[activeResumeKey] = Math.floor(video.currentTime);
+        saveMeta();
+      }
+      video.pause();
+      video.removeAttribute('src');
+      video.querySelectorAll('track').forEach(t => t.remove());
+      video.load();
+      if (activeBlobUrl) { URL.revokeObjectURL(activeBlobUrl); activeBlobUrl = null; }
+      if (activeSubUrl) { URL.revokeObjectURL(activeSubUrl); activeSubUrl = null; }
+      activeResumeKey = null;
+    }
+
+    function closePlayerModal() {
+      cleanupPlayer();
+      document.getElementById('player-modal').classList.add('hidden');
+      if (currentTab === 'extra') renderExtraView();
+      else renderMediaView();
+      if (!document.getElementById('episodes-modal').classList.contains('hidden')) renderEpisodesList();
+    }
+
+    // -----------------------------------------------------------------
+    // BACKUP JSON & MODALS
+    // -----------------------------------------------------------------
+    function exportBackupJSON() {
+      const payload = {
+        app: 'Marvel Stark',
+        exportedAt: new Date().toISOString(),
+        watched: appMeta.watched,
+        epWatched: appMeta.epWatched,
+        customEpisodes: appMeta.customEpisodes,
+        extraItems: appMeta.extraItems,
+        resumeMap: appMeta.resumeMap,
+        filesIndex: vaultFiles.map(({ id, mediaId, episodeKey, mediaTitle, name, mime, size }) => ({
+          id, mediaId, episodeKey: episodeKey || '', mediaTitle, name, mime, size
+        }))
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'marvel-stark-backup.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast('Respaldo JSON de Marvel Stark exportado', 'gold');
+    }
+
+    async function importBackupJSON(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const p = JSON.parse(await file.text());
+        if (p.watched) appMeta.watched = { ...appMeta.watched, ...p.watched };
+        if (p.epWatched) appMeta.epWatched = { ...appMeta.epWatched, ...p.epWatched };
+        if (p.customEpisodes) appMeta.customEpisodes = { ...appMeta.customEpisodes, ...p.customEpisodes };
+        if (Array.isArray(p.extraItems)) {
+          const map = new Map();
+          [...appMeta.extraItems, ...p.extraItems].forEach(item => {
+            if (item && item.id) map.set(item.id, item);
+          });
+          appMeta.extraItems = Array.from(map.values()).slice(0, EXTRA_MAX);
+        }
+        if (p.resumeMap) appMeta.resumeMap = { ...appMeta.resumeMap, ...p.resumeMap };
+        saveMeta();
+        updateExtraBadges();
+        updateWatchedSummary();
+        if (currentTab === 'extra') renderExtraView();
+        else renderMediaView();
+        showToast('Respaldo JSON importado', 'success');
+      } catch {
+        showToast('JSON inválido.', 'error');
+      }
+      e.target.value = '';
+    }
+
+    function openInstallModal() {
+      document.getElementById('install-modal').classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function handleBackdrop(event, id) {
+      if (event.target.id === id) {
+        if (id === 'player-modal') closePlayerModal();
+        else closeModal(id);
+      }
+    }
+
+    function registerManifestAndSW() {
+      try {
+        const manifest = {
+          name: 'Marvel Stark',
+          short_name: 'Marvel Stark',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#070a10',
+          theme_color: '#e62429'
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (e) { console.warn(e); }
+
+      if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        const swCode = `
+          const CACHE = 'marvel-stark-v1';
+          self.addEventListener('install', e => { self.skipWaiting(); });
+          self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
+          self.addEventListener('fetch', e => {
+            if (e.request.method !== 'GET') return;
+            e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+      }
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        if (!document.getElementById('player-modal').classList.contains('hidden')) closePlayerModal();
+        ['upload-modal', 'episodes-modal', 'install-modal'].forEach(closeModal);
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      loadMeta();
+      registerManifestAndSW();
+      updateExtraBadges();
+      await openDB();
+      await refreshFiles();
+      renderMediaView();
+    });
+  </script>
+</body>
+</html>
